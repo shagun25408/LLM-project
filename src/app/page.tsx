@@ -9,7 +9,7 @@ export default function Home() {
       title="CyberGuard AI"
       subtitle="Detect, analyze, and respond to evolving cyber threats with intelligent security built for modern teams."
       primaryCtaLabel="Secure Your Business"
-      secondaryCtaLabel="Explore Platform"
+      secondaryCtaLabel="Analyze Threats"
       onPrimaryCtaClick={() => (window.location.href = "/dashboard")}
       onSecondaryCtaClick={() => (window.location.href = "/dashboard/analyze")}
       features={["Real-Time Threat Detection",
