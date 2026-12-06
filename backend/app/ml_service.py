@@ -1,5 +1,6 @@
 from pathlib import Path
 from typing import Any
+from functools import lru_cache
 
 import joblib
 import pandas as pd
@@ -21,6 +22,7 @@ EXPECTED_FEATURES = [
 ]
 
 
+@lru_cache(maxsize=1)
 def get_model():
     if not MODEL_PATH.exists():
         raise FileNotFoundError(

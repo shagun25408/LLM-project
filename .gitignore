@@ -50,3 +50,4 @@ __pycache__/
 *.pyc
 data/raw/*.csv
 ml/models/*.joblib
+!ml/models/random_forest_pipeline.joblib
