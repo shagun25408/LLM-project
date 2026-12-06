@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { FormEvent, useState } from "react";
 
+import { apiError, apiFetch, getToken } from "@/lib/api";
+
 type AnalysisResponse = {
   filename: string;
   rows_analyzed: number;
@@ -27,6 +29,11 @@ export default function AnalyzeTrafficPage() {
       return;
     }
 
+    if (!getToken()) {
+      setError("Sign in as an Admin or Analyst before running ML analysis.");
+      return;
+    }
+
     setIsAnalyzing(true);
     setError("");
     setResult(null);
@@ -37,21 +44,16 @@ export default function AnalyzeTrafficPage() {
     formData.append("target_service", targetService);
 
     try {
-      const response = await fetch(
-        "http://localhost:8000/api/v1/ml/predict/csv",
-        {
-          method: "POST",
-          body: formData,
-        }
-      );
-
-      const data = await response.json();
+      const response = await apiFetch("/api/v1/ml/predict/csv", {
+        method: "POST",
+        body: formData,
+      });
 
       if (!response.ok) {
-        throw new Error(data.detail || "Traffic analysis failed.");
+        throw new Error(await apiError(response, "Traffic analysis failed."));
       }
 
-      setResult(data);
+      setResult(await response.json());
     } catch (requestError) {
       setError(
         requestError instanceof Error
@@ -92,8 +94,9 @@ export default function AnalyzeTrafficPage() {
           <div className="mb-8">
             <h2 className="text-2xl font-bold">CSV Threat Detection</h2>
             <p className="mt-2 text-slate-400">
-              The file is analyzed locally by your CyberGuard AI backend. Attack
-              predictions are saved as dashboard incidents.
+              The file is analyzed by your CyberGuard AI backend. Valid attack
+              predictions are saved as dashboard incidents. Sign in first to
+              run a protected analysis.
             </p>
           </div>
 
@@ -170,6 +173,9 @@ export default function AnalyzeTrafficPage() {
                 ? "Analyzing Network Traffic..."
                 : "Run ML Threat Analysis"}
             </button>
+            <Link href="/login?returnTo=/dashboard/analyze" className="block text-center text-sm font-semibold text-cyan-300 hover:text-cyan-200">
+              Need access? Sign in as an analyst
+            </Link>
           </form>
         </section>
 

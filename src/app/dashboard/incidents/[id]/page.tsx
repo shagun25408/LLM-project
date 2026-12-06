@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 
+import { apiError, apiFetch, getToken } from "@/lib/api";
+
 type Incident = {
   id: number;
   threat_type: string;
@@ -27,8 +29,6 @@ type AnalystResponse = {
 };
 
 type IncidentStatus = "OPEN" | "INVESTIGATING" | "RESOLVED";
-
-const API_URL = "http://localhost:8000";
 
 function severityStyle(severity: string) {
   if (severity === "CRITICAL") {
@@ -64,8 +64,8 @@ export default function IncidentDetailPage() {
         setError("");
 
         const [incidentResponse, analysisResponse] = await Promise.all([
-          fetch(`${API_URL}/api/v1/incidents/${incidentId}`),
-          fetch(`${API_URL}/api/v1/incidents/${incidentId}/analysis`),
+          apiFetch(`/api/v1/incidents/${incidentId}`),
+          apiFetch(`/api/v1/incidents/${incidentId}/analysis`),
         ]);
 
         if (!incidentResponse.ok || !analysisResponse.ok) {
@@ -94,29 +94,25 @@ export default function IncidentDetailPage() {
   }, [incidentId]);
 
   async function updateIncidentStatus(status: IncidentStatus) {
+    if (!getToken()) {
+      setStatusMessage("Sign in as an Admin or Analyst before changing an incident status.");
+      return;
+    }
     try {
       setIsUpdatingStatus(true);
       setStatusMessage("");
 
-      const response = await fetch(
-        `${API_URL}/api/v1/incidents/${incidentId}/status`,
-        {
-          method: "PATCH",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({ status }),
-        }
-      );
-
-      const updatedIncident = await response.json();
+      const response = await apiFetch(`/api/v1/incidents/${incidentId}/status`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status }),
+      });
 
       if (!response.ok) {
-        throw new Error(
-          updatedIncident.detail || "Unable to update incident status."
-        );
+        throw new Error(await apiError(response, "Unable to update incident status."));
       }
 
+      const updatedIncident = await response.json();
       setIncident(updatedIncident);
       setStatusMessage(`Incident marked as ${updatedIncident.status}.`);
     } catch (updateError) {
@@ -250,7 +246,7 @@ export default function IncidentDetailPage() {
           <p className="mt-3 text-slate-300">
             Update the investigation state after your security team reviews the
             incident. These actions update only the CyberGuard AI incident
-            record.
+            record and are available to signed-in analysts.
           </p>
 
           <div className="mt-6 flex flex-wrap gap-3">
