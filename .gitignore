@@ -43,6 +43,7 @@ next-env.d.ts
 # Python cache
 __pycache__/
 *.pyc
+backend/tests/test_cyberguard.db
 
 .env
 backend/.venv/
@@ -50,3 +51,4 @@ __pycache__/
 *.pyc
 data/raw/*.csv
 ml/models/*.joblib
+!ml/models/random_forest_pipeline.joblib

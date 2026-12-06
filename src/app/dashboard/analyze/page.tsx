@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
+
+import { apiError, apiFetch, getToken } from "@/lib/api";
 
 type AnalysisResponse = {
   filename: string;
@@ -11,6 +13,12 @@ type AnalysisResponse = {
   incidents_created: number;
 };
 
+type AnalysisHistoryItem = AnalysisResponse & {
+  id: number;
+  requested_by: string;
+  created_at: string;
+};
+
 export default function AnalyzeTrafficPage() {
   const [file, setFile] = useState<File | null>(null);
   const [sourceIp, setSourceIp] = useState("203.0.113.200");
@@ -18,12 +26,26 @@ export default function AnalyzeTrafficPage() {
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [error, setError] = useState("");
   const [result, setResult] = useState<AnalysisResponse | null>(null);
+  const [history, setHistory] = useState<AnalysisHistoryItem[]>([]);
+
+  useEffect(() => {
+    if (!getToken()) return;
+    void apiFetch("/api/v1/analysis/history?limit=8")
+      .then(async (response) => (response.ok ? response.json() : []))
+      .then((items) => setHistory(items as AnalysisHistoryItem[]))
+      .catch(() => setHistory([]));
+  }, [result]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     if (!file) {
       setError("Please select a CSV file first.");
+      return;
+    }
+
+    if (!getToken()) {
+      setError("Sign in as an Admin or Analyst before running ML analysis.");
       return;
     }
 
@@ -37,21 +59,16 @@ export default function AnalyzeTrafficPage() {
     formData.append("target_service", targetService);
 
     try {
-      const response = await fetch(
-        "http://localhost:8000/api/v1/ml/predict/csv",
-        {
-          method: "POST",
-          body: formData,
-        }
-      );
-
-      const data = await response.json();
+      const response = await apiFetch("/api/v1/ml/predict/csv", {
+        method: "POST",
+        body: formData,
+      });
 
       if (!response.ok) {
-        throw new Error(data.detail || "Traffic analysis failed.");
+        throw new Error(await apiError(response, "Traffic analysis failed."));
       }
 
-      setResult(data);
+      setResult(await response.json());
     } catch (requestError) {
       setError(
         requestError instanceof Error
@@ -92,8 +109,9 @@ export default function AnalyzeTrafficPage() {
           <div className="mb-8">
             <h2 className="text-2xl font-bold">CSV Threat Detection</h2>
             <p className="mt-2 text-slate-400">
-              The file is analyzed locally by your CyberGuard AI backend. Attack
-              predictions are saved as dashboard incidents.
+              The file is analyzed by your CyberGuard AI backend. Valid attack
+              predictions are saved as dashboard incidents. Sign in first to
+              run a protected analysis.
             </p>
           </div>
 
@@ -170,6 +188,9 @@ export default function AnalyzeTrafficPage() {
                 ? "Analyzing Network Traffic..."
                 : "Run ML Threat Analysis"}
             </button>
+            <Link href="/login?returnTo=/dashboard/analyze" className="block text-center text-sm font-semibold text-cyan-300 hover:text-cyan-200">
+              Need access? Sign in as an analyst
+            </Link>
           </form>
         </section>
 
@@ -202,6 +223,19 @@ export default function AnalyzeTrafficPage() {
                 value={result.incidents_created}
                 color="text-amber-300"
               />
+            </div>
+          </section>
+        )}
+
+        {history.length > 0 && (
+          <section className="mt-8 rounded-2xl border border-slate-800 bg-slate-900/80 p-6 md:p-8">
+            <h2 className="text-2xl font-bold">CSV Analysis History</h2>
+            <p className="mt-2 text-slate-400">Recent protected batch analyses stored by CyberGuard AI.</p>
+            <div className="mt-5 overflow-x-auto">
+              <table className="w-full min-w-[620px] text-left text-sm">
+                <thead className="border-b border-slate-700 text-slate-400"><tr><th className="p-3">File</th><th className="p-3">Flows</th><th className="p-3">Attacks</th><th className="p-3">Created</th><th className="p-3">By</th></tr></thead>
+                <tbody>{history.map((item) => <tr key={item.id} className="border-b border-slate-800"><td className="p-3 font-medium text-cyan-300">{item.filename}</td><td className="p-3">{item.rows_analyzed}</td><td className="p-3 text-rose-300">{item.attacks_detected}</td><td className="p-3 text-slate-400">{new Date(item.created_at).toLocaleString()}</td><td className="p-3">{item.requested_by}</td></tr>)}</tbody>
+              </table>
             </div>
           </section>
         )}

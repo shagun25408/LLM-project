@@ -1,0 +1,12 @@
+.git
+.next
+node_modules
+backend/.venv
+backend/__pycache__
+**/__pycache__
+*.pyc
+.env
+data/raw
+ml/notebooks
+ml/results
+docs
