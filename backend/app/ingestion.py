@@ -18,9 +18,9 @@ def normalize_suricata_event(raw_event: dict[str, Any]) -> dict[str, Any]:
     alert = raw_event.get("alert") or {}
     return {
         "source": "suricata",
-        "event_type": alert.get("signature", raw_event.get("event_type", "Suricata event")),
-        "source_ip": raw_event.get("src_ip", "unknown"),
-        "destination_ip": raw_event.get("dest_ip", "unknown"),
+        "event_type": alert.get("signature") or raw_event.get("event_type") or "Suricata event",
+        "source_ip": raw_event.get("src_ip") or "unknown",
+        "destination_ip": raw_event.get("dest_ip") or "unknown",
         "target_service": raw_event.get("app_proto") or raw_event.get("proto", "Unknown service"),
         "severity": _severity_from_suricata(alert.get("severity")),
         "confidence": 0.9 if alert else 0.6,
@@ -37,10 +37,10 @@ def normalize_suricata_event(raw_event: dict[str, Any]) -> dict[str, Any]:
 def normalize_zeek_event(raw_event: dict[str, Any]) -> dict[str, Any]:
     return {
         "source": "zeek",
-        "event_type": raw_event.get("note") or raw_event.get("event_type", "Zeek event"),
-        "source_ip": raw_event.get("id.orig_h", raw_event.get("source_ip", "unknown")),
-        "destination_ip": raw_event.get("id.resp_h", raw_event.get("destination_ip", "unknown")),
-        "target_service": raw_event.get("service", "Unknown service"),
+        "event_type": raw_event.get("note") or raw_event.get("event_type") or "Zeek event",
+        "source_ip": raw_event.get("id.orig_h") or raw_event.get("source_ip") or "unknown",
+        "destination_ip": raw_event.get("id.resp_h") or raw_event.get("destination_ip") or "unknown",
+        "target_service": raw_event.get("service") or "Unknown service",
         "severity": raw_event.get("severity", "MEDIUM").upper(),
         "confidence": float(raw_event.get("confidence", 0.7)),
         "occurred_at": raw_event.get("ts"),

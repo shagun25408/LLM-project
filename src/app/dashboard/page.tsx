@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { apiError, apiFetch, clearSession, getStoredUser, getToken, SignedInUser } from "@/lib/api";
@@ -57,6 +58,7 @@ function formatDate(value: string) {
 }
 
 export default function DashboardPage() {
+  const router = useRouter();
   const [summary, setSummary] = useState<Summary>(EMPTY_SUMMARY);
   const [incidents, setIncidents] = useState<Incident[]>([]);
   const [events, setEvents] = useState<SecurityEvent[]>([]);
@@ -97,13 +99,17 @@ export default function DashboardPage() {
   }, [fromDate, severity, status, toDate]);
 
   useEffect(() => {
-    setUser(getStoredUser());
+    const loadUserTimer = window.setTimeout(() => setUser(getStoredUser()), 0);
+    return () => window.clearTimeout(loadUserTimer);
   }, []);
 
   useEffect(() => {
-    void loadDashboard(true);
+    const firstLoadTimer = window.setTimeout(() => void loadDashboard(true), 0);
     const intervalId = window.setInterval(() => void loadDashboard(), 10_000);
-    return () => window.clearInterval(intervalId);
+    return () => {
+      window.clearTimeout(firstLoadTimer);
+      window.clearInterval(intervalId);
+    };
   }, [loadDashboard]);
 
   const visibleIncidents = useMemo(() => {
@@ -119,7 +125,7 @@ export default function DashboardPage() {
 
   async function downloadReport() {
     if (!getToken()) {
-      window.location.href = "/login?returnTo=/dashboard";
+      router.push("/login?returnTo=/dashboard");
       return;
     }
     try {

@@ -42,12 +42,14 @@ def load_settings() -> Settings:
     app_env = os.getenv("APP_ENV", "development").strip().lower()
     is_production = app_env == "production"
 
+    database_url = os.getenv("DATABASE_URL", "")
     jwt_secret = os.getenv("JWT_SECRET", "development-only-change-me")
     ingest_api_key = os.getenv("INGEST_API_KEY", "development-ingest-key")
     admin_password = os.getenv("BOOTSTRAP_ADMIN_PASSWORD", "ChangeMe123!")
 
     if is_production:
         required = {
+            "DATABASE_URL": database_url,
             "JWT_SECRET": jwt_secret,
             "INGEST_API_KEY": ingest_api_key,
             "BOOTSTRAP_ADMIN_PASSWORD": admin_password,
@@ -67,7 +69,7 @@ def load_settings() -> Settings:
 
     return Settings(
         app_env=app_env,
-        database_url=os.getenv("DATABASE_URL", "sqlite:///./cyberguard.db"),
+        database_url=database_url or "sqlite:///./cyberguard.db",
         cors_origins=origins,
         jwt_secret=jwt_secret,
         jwt_expires_minutes=int(os.getenv("JWT_EXPIRES_MINUTES", "480")),
