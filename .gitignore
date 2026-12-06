@@ -43,6 +43,7 @@ next-env.d.ts
 # Python cache
 __pycache__/
 *.pyc
+backend/tests/test_cyberguard.db
 
 .env
 backend/.venv/
